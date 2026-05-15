@@ -1,6 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import AberturaSVG from "@/components/AberturaSVG";
 
+// Paletas reales del rubro
+const COLORES_PVC = [
+  { value: "#f4f3ef", label: "Blanco", textura: false },
+  { value: "#c8923f", label: "Roble Dorado", textura: true },
+  { value: "#7d4a1f", label: "Nogal", textura: true },
+  { value: "#3a2814", label: "Modena", textura: true },
+  { value: "#1c1c1c", label: "Negro", textura: false },
+  { value: "#4a4f55", label: "Antracita", textura: false },
+];
+
+const COLORES_ALUMINIO = [
+  { value: "#f4f3ef", label: "Blanco", textura: false },
+  { value: "#1c1c1c", label: "Negro", textura: false },
+  { value: "#4a4f55", label: "Antracita", textura: false },
+  { value: "#b8b8b8", label: "Natural", textura: false },
+  { value: "#c8923f", label: "Símil Roble", textura: true },
+  { value: "#3a2814", label: "Símil Modena", textura: true },
+];
+
 /**
  * Simulador de aberturas:
  * - Usuario sube una foto de su casa/pared
@@ -10,9 +29,10 @@ import AberturaSVG from "@/components/AberturaSVG";
  */
 export default function SimuladorAberturas({ onPedirPresupuesto }) {
   const [photoUrl, setPhotoUrl] = useState(null);
+  const [material, setMaterial] = useState("pvc"); // pvc | aluminio
   const [tipo, setTipo] = useState("ventana-corrediza");
-  const [colorPerfil, setColorPerfil] = useState("#6b3f1d"); // símil madera
-  const [vidrio, setVidrio] = useState({ tint: "#c4dceb", reflect: 0.55, label: "Transparente" });
+  const [colorPerfil, setColorPerfil] = useState("#c8923f"); // roble dorado default
+  const [vidrio, setVidrio] = useState({ tint: "#bcd4e3", reflect: 0.55, label: "Transparente" });
   const [box, setBox] = useState({ x: 90, y: 90, w: 320, h: 220 });
   const [dragging, setDragging] = useState(false);
   const [resizing, setResizing] = useState(false);
@@ -27,18 +47,22 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
     setBox(b => ({ ...b, x: Math.min(b.x, r.width - b.w - 10), y: Math.min(b.y, r.height - b.h - 10) }));
   }, [photoUrl]);
 
-  const colores = [
-    { value: "#ffffff", label: "Blanco" },
-    { value: "#6b3f1d", label: "Símil Roble" },
-    { value: "#3a2410", label: "Símil Nogal" },
-    { value: "#1a1a1a", label: "Negro" },
-    { value: "#4a4f55", label: "Antracita" },
-    { value: "#b8b8b8", label: "Aluminio Natural" },
-  ];
+  // Resetear color cuando se cambia de material si el color no existe en la nueva paleta
+  useEffect(() => {
+    const palette = material === "pvc" ? COLORES_PVC : COLORES_ALUMINIO;
+    if (!palette.find(c => c.value === colorPerfil)) {
+      setColorPerfil(palette[0].value);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [material]);
+
+  // Colores reales del rubro
+  const colores = material === "pvc" ? COLORES_PVC : COLORES_ALUMINIO;
+  const currentColor = colores.find(c => c.value === colorPerfil) || colores[0];
 
   const vidrios = [
-    { tint: "#c4dceb", reflect: 0.55, label: "Transparente" },
-    { tint: "#7a9bb5", reflect: 0.75, label: "DVH Azulado" },
+    { tint: "#bcd4e3", reflect: 0.55, label: "Transparente" },
+    { tint: "#6e8fa6", reflect: 0.75, label: "DVH Azulado" },
     { tint: "#2c4a5f", reflect: 0.9, label: "Espejado" },
     { tint: "#e8e4d8", reflect: 0.35, label: "Esmerilado" },
   ];
@@ -118,8 +142,9 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
   };
 
   const config = {
+    material: material === "pvc" ? "PVC" : "Aluminio",
     tipo,
-    color_perfil: colores.find(c => c.value === colorPerfil)?.label || colorPerfil,
+    color_perfil: currentColor.label,
     vidrio: vidrio.label,
     medidas_aprox: `${Math.round(box.w)}px × ${Math.round(box.h)}px (referencia visual)`,
   };
@@ -221,7 +246,7 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
               style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
               onPointerDown={onPointerDown}
             >
-              <AberturaSVG type={tipo} frameColor={colorPerfil} glassTint={vidrio.tint} glassReflect={vidrio.reflect} width={box.w} height={box.h} />
+              <AberturaSVG type={tipo} material={material} frameColor={colorPerfil} woodGrain={currentColor.textura} glassTint={vidrio.tint} glassReflect={vidrio.reflect} width={box.w} height={box.h} />
               <div className="sim-handle" onPointerDown={onResizeDown} />
             </div>
             <button
@@ -256,6 +281,34 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
       {/* CONTROLS */}
       <div data-testid="sim-controls" style={{ background: "white", borderRadius: 20, padding: 22, boxShadow: "0 12px 40px rgba(11,26,19,0.06)" }}>
         <p className="eyebrow" style={{ marginBottom: 16 }}>Configurar</p>
+
+        <div style={{ marginBottom: 18 }}>
+          <p className="al-label">Material</p>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, background: "#f6f4ef", padding: 4, borderRadius: 12 }}>
+            {[
+              { id: "pvc", label: "PVC", sub: "Aislante térmico" },
+              { id: "aluminio", label: "Aluminio", sub: "Diseño moderno" },
+            ].map(m => (
+              <button
+                key={m.id}
+                data-testid={`sim-material-${m.id}`}
+                onClick={() => setMaterial(m.id)}
+                style={{
+                  padding: "10px 8px",
+                  background: material === m.id ? "#0b1a13" : "transparent",
+                  color: material === m.id ? "white" : "#0b1a13",
+                  border: "none", borderRadius: 10,
+                  fontSize: 13, fontFamily: "'Sora',sans-serif", fontWeight: 700,
+                  cursor: "pointer", transition: "all .2s",
+                  lineHeight: 1.2, letterSpacing: 0.5,
+                }}
+              >
+                {m.label}
+                <span style={{ display: "block", fontSize: 10, fontWeight: 500, opacity: 0.7, marginTop: 2, letterSpacing: 0.3 }}>{m.sub}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div style={{ marginBottom: 18 }}>
           <p className="al-label">Tipo de abertura</p>
@@ -303,7 +356,7 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
             ))}
           </div>
           <p style={{ fontSize: 11, color: "#6b7368", marginTop: 8, fontFamily: "'Sora',sans-serif", letterSpacing: 0.4 }}>
-            {colores.find(c => c.value === colorPerfil)?.label}
+            {currentColor.label} {currentColor.textura ? "· con veta" : ""}
           </p>
         </div>
 
@@ -335,8 +388,8 @@ export default function SimuladorAberturas({ onPedirPresupuesto }) {
             Tu configuración
           </p>
           <p style={{ fontSize: 13, color: "#0b1a13", margin: 0, lineHeight: 1.6 }}>
-            <strong>{tipos.find(t => t.id === tipo)?.label}</strong><br />
-            Perfil: {colores.find(c => c.value === colorPerfil)?.label}<br />
+            <strong>{material === "pvc" ? "PVC" : "Aluminio"}</strong> · {tipos.find(t => t.id === tipo)?.label}<br />
+            Perfil: {currentColor.label}<br />
             Vidrio: {vidrio.label}
           </p>
         </div>
