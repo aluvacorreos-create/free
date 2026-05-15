@@ -42,10 +42,19 @@ export default function Landing() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const SIM_TIPO_TO_FORM = {
+    "ventana-corrediza": "ventanas-pvc",
+    "ventana-oscilo": "ventanas-pvc",
+    "ventana-banderola": "ventanas-aluminio",
+    "puerta-balcon": "ventanas-aluminio",
+    "puerta": "puertas-aluminio",
+  };
+
   const goPresupuestoConSim = (config) => {
+    const tipoForm = SIM_TIPO_TO_FORM[config.tipo] || "otro";
     const txt = `Configuración del simulador:\n- Tipo: ${config.tipo}\n- Perfil: ${config.color_perfil}\n- Vidrio: ${config.vidrio}`;
     setModo("presupuesto");
-    setFPresupuesto(f => ({ ...f, tipo: config.tipo, descripcion: txt, simulador_config: JSON.stringify(config) }));
+    setFPresupuesto(f => ({ ...f, tipo: tipoForm, descripcion: txt, simulador_config: JSON.stringify(config) }));
     setTimeout(() => presupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
 
